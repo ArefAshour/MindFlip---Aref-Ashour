@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindFlip | لعبة تحدي الذاكرة التفاعلية</title>
+    <!-- أيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --accent: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --green: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 40px;
+        }
+
+        header {
+            width: 100%;
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .container {
+            max-width: 800px;
+            width: 90%;
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* شريط الإحصائيات وأدوات التحكم */
+        .game-status-bar {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-box i {
+            font-size: 20px;
+            color: var(--accent);
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .controls-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn:hover { background: var(--primary-hover); }
+
+        select.btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            outline: none;
+        }
+
+        /* شبكة اللعبة الـ Grid */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 550px;
+            perspective: 1000px;
+        }
+
+        /* الكارت والتأثير الثلاثي الأبعاد 3D Flip Effect */
+        .card-item {
+            aspect-ratio: 1;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .card-item.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-item.matched {
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+
+        .card-item.matched .card-back {
+            border-color: var(--green);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+            background: #064e3b;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: var(--primary);
+        }
+
+        .card-front i {
+            font-size: 28px;
+            opacity: 0.5;
+        }
+
+        .card-back {
+            background: var(--card-bg);
+            color: var(--text-main);
+            transform: rotateY(180deg);
+        }
+
+        /* النوافذ المنبثقة (Win Modal) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 35px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(20px);
+            transition: 0.3s ease;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+
+        .trophy-icon {
+            font-size: 55px;
+            color: #f59e0b;
+            margin-bottom: 15px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        .modal-card h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .modal-card p {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="#" class="logo"><i class="fas fa-brain"></i> Mind<span>Flip</span></a>
+        <span style="font-size: 13px; color: var(--text-muted);"><i class="fas fa-gamepad"></i> تحدي الذاكرة</span>
+    </header>
+
+    <div class="container">
+        <!-- لوحة الحالة والمؤقت -->
+        <div class="game-status-bar">
+            <div class="stat-box">
+                <i class="fas fa-clock"></i>
+                <div>
+                    <span style="font-size:11px; color:var(--text-muted);">الوقت:</span>
+                    <div class="stat-value" id="timerText">00:00</div>
+                </div>
+            </div>
+
+            <div class="stat-box">
+                <i class="fas fa-rotate"></i>
+                <div>
+                    <span style="font-size:11px; color:var(--text-muted);">المحاولات:</span>
+                    <div class="stat-value" id="movesText">0</div>
+                </div>
+            </div>
+
+            <div class="stat-box">
+                <i class="fas fa-trophy"></i>
+                <div>
+                    <span style="font-size:11px; color:var(--text-muted);">أفضل رقم:</span>
+                    <div class="stat-value" id="bestScoreText">--</div>
+                </div>
+            </div>
+
+            <div class="controls-group">
+                <button class="btn" onclick="initGame()"><i class="fas fa-redo"></i> إعادة</button>
+            </div>
+        </div>
+
+        <!-- شبكة البطاقات -->
+        <div class="game-grid" id="gameGrid"></div>
+    </div>
+
+    <!-- نافذة الفوز -->
+    <div class="modal-overlay" id="winModal">
+        <div class="modal-card">
+            <i class="fas fa-trophy trophy-icon"></i>
+            <h2>مبروك! إنجاز رائع 🥳</h2>
+            <p id="winDetails">تمت مطابقة جميع الكروت بنجاح.</p>
+            <button class="btn" style="width: 100%; justify-content: center;" onclick="closeWinModal()"><i class="fas fa-play"></i> لعب مرة أخرى</button>
+        </div>
+    </div>
+
+    <script>
+        // الأيقونات المستخدمة للعبة
+        const iconsList = [
+            'fa-code', 'fa-laptop-code', 'fa-bug', 'fa-terminal',
+            'fa-database', 'fa-microchip', 'fa-network-wired', 'fa-shield-halved'
+        ];
+
+        let cardsArray = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let movesCount = 0;
+        let timer = null;
+        let secondsElapsed = 0;
+        let isGameStarted = false;
+        let canFlip = true;
+
+        // بدء تهيئة اللعبة
+        function initGame() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+            
+            // إعادة تعيين المتغيرات
+            clearInterval(timer);
+            secondsElapsed = 0;
+            movesCount = 0;
+            matchedPairs = 0;
+            isGameStarted = false;
+            canFlip = true;
+            flippedCards = [];
+
+            document.getElementById('timerText').innerText = '00:00';
+            document.getElementById('movesText').innerText = '0';
+            loadBestScore();
+
+            // تجهيز البطاقات (كل أيقونة تتكرر مرتين)
+            cardsArray = [...iconsList, ...iconsList];
+            shuffleArray(cardsArray);
+
+            // إنشاء البطاقات داخل الـ DOM
+            cardsArray.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card-item');
+                card.dataset.icon = icon;
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="card-front"><i class="fas fa-question"></i></div>
+                    <div class="card-back"><i class="fas ${icon}"></i></div>
+                `;
+
+                card.addEventListener('click', () => flipCard(card));
+                grid.appendChild(card);
+            });
+        }
+
+        // خلط المصفوفة عشوائياً (Fisher-Yates Shuffle Algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // إدارية قلْب الكارت
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            // تشغيل المؤقت عند أول ضغطة
+            if (!isGameStarted) {
+                startTimer();
+                isGameStarted = true;
+            }
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                movesCount++;
+                document.getElementById('movesText').innerText = movesCount;
+                checkMatch();
+            }
+        }
+
+        // التحقق من تطابق الكارتين
+        function checkMatch() {
+            canFlip = false;
+            const [card1, card2] = flippedCards;
+
+            if (card1.dataset.icon === card2.dataset.icon) {
+                // مطابقة ناجحة
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                flippedCards = [];
+                canFlip = true;
+
+                // التحقق من انتهاء اللعبة
+                if (matchedPairs === iconsList.length) {
+                    endGame();
+                }
+            } else {
+                // عدم تطابق (إرجاع الكروت)
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    canFlip = true;
+                }, 800);
+            }
+        }
+
+        // بدء حساب الوقت
+        function startTimer() {
+            timer = setInterval(() => {
+                secondsElapsed++;
+                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('timerText').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // إنهاء اللعبة عند الفوز
+        function endGame() {
+            clearInterval(timer);
+            
+            // حفظ أفضل رقم (أقل عدد محاولات)
+            const currentBest = localStorage.getItem('mindflip_best_moves');
+            if (!currentBest || movesCount < parseInt(currentBest)) {
+                localStorage.setItem('mindflip_best_moves', movesCount);
+            }
+
+            const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('winDetails').innerHTML = `أكملت اللعبة في زمن <strong>${mins}:${secs}</strong> وبـ <strong>${movesCount}</strong> محاولة فقط!`;
+            
+            document.getElementById('winModal').classList.add('active');
+        }
+
+        function closeWinModal() {
+            document.getElementById('winModal').classList.remove('active');
+            initGame();
+        }
+
+        // تحميل أفضل رقم قياسي
+        function loadBestScore() {
+            const best = localStorage.getItem('mindflip_best_moves');
+            document.getElementById('bestScoreText').innerText = best ? `${best} محاولة` : '--';
+        }
+
+        // التشغيل التلقائي عند التحميل
+        initGame();
+    </script>
+</body>
+</html>
